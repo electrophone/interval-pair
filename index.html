@@ -290,6 +290,20 @@ function recallPatch(saved){
   latch=saved.voices.some(v=>v.shift);
   rebuild();
 }
+const factoryPresets = [
+  {"version":4,"length":16,"effects":{"dry":100,"spring":31,"echo":47,"feedback":68,"division":0.75},"tempo":86,"root":0,"mode":"Minor","voices":[{"cutoff":3726,"wave":"triangle","level":70,"attack":485,"release":920,"gate":155,"phrase":[0,2,4,3],"hits":[true,false,false,false,true,false,false,false,true,false,true,false,false,false,false,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[0,2,4,3],"change":1,"notes":[-7,2,2,2,-5,4,4,4,17,3,-5,0,0,0,0,0]},{"cutoff":6689,"wave":"sawtooth","level":45,"attack":313,"release":906,"gate":151,"phrase":[4,2,1,0],"hits":[false,false,false,true,false,false,false,true,false,false,false,false,true,false,false,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[4,2,1,0],"change":2,"notes":[4,4,4,18,2,2,2,-5,1,1,1,1,-5,0,0,0]}]},
+  {"version":4,"length":16,"effects":{"dry":100,"spring":31,"echo":47,"feedback":68,"division":0.75},"tempo":86,"root":0,"mode":"Minor","voices":[{"cutoff":3726,"wave":"triangle","level":70,"attack":485,"release":920,"gate":155,"phrase":[0,2,4,3],"hits":[true,false,false,false,true,false,false,false,true,false,true,false,false,false,false,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[0,2,4,3],"change":1,"notes":[-7,2,2,2,-5,4,4,4,14,3,-5,0,0,0,0,0]},{"cutoff":6689,"wave":"sawtooth","level":45,"attack":313,"release":906,"gate":151,"phrase":[4,2,1,0],"hits":[false,false,false,true,false,false,false,true,false,false,false,false,true,false,false,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[4,2,1,0],"change":2,"notes":[4,4,4,18,2,2,2,-5,1,1,1,1,-5,0,0,0]}]},
+  {"version":4,"length":16,"effects":{"dry":100,"spring":31,"echo":47,"feedback":68,"division":0.75},"tempo":86,"root":11,"mode":"Minor","voices":[{"cutoff":4077,"wave":"triangle","level":62,"attack":101,"release":193,"gate":126,"phrase":[0,0,6,0],"hits":[false,true,false,false,false,false,true,false,false,true,false,true,false,true,false,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[0,6],"change":1,"notes":[0,0,0,0,0,0,0,6,6,13,0,6,0,7,0,0]},{"cutoff":771,"wave":"sawtooth","level":41,"attack":17,"release":156,"gate":87,"phrase":[4,3,4,4],"hits":[true,false,true,true,false,false,false,false,false,true,false,false,false,false,true,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[4,3],"change":2,"notes":[4,3,3,4,4,4,4,4,4,10,4,4,4,4,4,3]}]},
+  {"version":4,"length":16,"effects":{"dry":100,"spring":31,"echo":47,"feedback":68,"division":0.75},"tempo":106,"root":8,"mode":"Major","voices":[{"cutoff":966,"wave":"sawtooth","level":57,"attack":70,"release":227,"gate":161,"phrase":[2,5,6,5],"hits":[false,true,false,false,false,true,false,false,true,true,true,false,false,false,true,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[2,5,6],"change":1,"notes":[2,2,5,5,5,2,6,6,2,-8,-1,5,5,5,12,6]},{"cutoff":966,"wave":"sawtooth","level":50,"attack":31,"release":148,"gate":43,"phrase":[4,4,5,2],"hits":[false,false,false,false,false,true,false,true,false,false,true,false,false,false,false,false],"over":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"shift":0,"palette":[4,5,2],"change":2,"notes":[4,4,4,4,4,-3,4,-2,5,5,11,2,2,2,2,2]}]}
+];
+function presetFor(number,key){
+  try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(valid(saved))return saved;
+  }catch{}
+  const factory=factoryPresets[number-1];
+  return factory ? structuredClone(factory) : null;
+}
 for(let number=1;number<=6;number++){
   const slot=document.createElement('div');
   slot.className='preset';
@@ -297,7 +311,7 @@ for(let number=1;number<=6;number++){
   const key='interval-pair-preset-'+number;
   const recall=button(slot,'',()=>{
     try{
-      const saved=JSON.parse(localStorage.getItem(key));
+      const saved=presetFor(number,key);
       if(!valid(saved))throw Error();
       recallPatch(saved);
       $('msg').value='Preset '+number+' recalled.';
@@ -316,8 +330,7 @@ for(let number=1;number<=6;number++){
     recall.dataset.filled=String(filled);
     recall.textContent=number+(filled?' Recall':' Empty');
   }
-  try{showSlot(valid(JSON.parse(localStorage.getItem(key))))}
-  catch{showSlot(false)}
+  showSlot(Boolean(presetFor(number,key)));
 }
 rebuild();
 </script></html>

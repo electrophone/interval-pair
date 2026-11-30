@@ -29,13 +29,23 @@ h2,h3,.tape{color:#29221a;background:repeating-linear-gradient(87deg,#75451f0c 0
 #scalePositions{position:absolute;inset:0}
 #scalePositions button{position:absolute;transform:translate(-50%,-50%);min-width:22px;padding:1px 3px;border:1px solid transparent;background:transparent;color:#493625;font:bold 12px monospace}
 #scalePositions button[aria-pressed=true]{border-color:#6a3730;background:#e9d9b7;color:#442620}
+
+.scale-box{gap:6px}
+.scale-selector{width:47px;height:47px;border-radius:50%;background:radial-gradient(circle at 35% 24%,#d6cbbb,#a09a8c 76%);border:1px solid #777063;box-shadow:inset 0 1px #ffefd18c,0 1px 3px #342a2350}
+.scale-selector i{top:25%;left:26%;width:48%;height:51%;clip-path:polygon(50% 0,79% 36%,96% 77%,79% 100%,21% 100%,4% 77%,21% 36%);background:linear-gradient(105deg,#8c4a42,#492322 65%,#321818);transition:transform 150ms cubic-bezier(.2,.65,.3,1)}
+.scale-selector i:after{top:4px}
+.scale-selector input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;touch-action:none}
+.scale-selector input:active{cursor:grabbing}
+.scale-ticks b{position:absolute;left:calc(50% - 1px);top:3px;width:2px;height:4px;background:#47392e;transform-origin:1px 19px}
+.scale-ticks b:first-child{transform:rotate(-55deg)}.scale-ticks b:last-child{transform:rotate(55deg)}
+@media(prefers-reduced-motion:reduce){.scale-selector i{transition:none}}
 </style><main><header class="instrument-head">
 <div class="identity"><div class="brand">Infinite Electrophone</div><h1>Interval Pair</h1></div>
 <div class="header-controls">
 <button id="run"><i class="runlamp"></i>Run</button>
 <div class="head-control"><label for="tempo">Tempo</label><div class="tempo-assembly"><div class="radio-dial"><i aria-hidden="true"></i><input id="tempo" type="range" min="35" max="240" aria-label="Tempo"></div><output id="tempoRead" class="tempo-read" for="tempo">96</output></div></div>
 <div class="head-control"><label for="root">Key</label><div class="key-turret"><select id="root" aria-label="Key"></select></div></div>
-<div class="head-control"><span id="scaleLabel">Scale</span><div class="scale-box"><div class="scale-selector" role="group" aria-labelledby="scaleLabel"><i aria-hidden="true"></i><div id="scalePositions"></div></div><output id="scaleRead">Minor</output></div></div>
+<div class="head-control"><span id="scaleLabel">Scale</span><div class="scale-box"><div class="scale-selector"><span class="scale-ticks" aria-hidden="true"><b></b><b></b><b></b></span><i aria-hidden="true"></i><input id="scaleDial" type="range" min="0" max="2" aria-labelledby="scaleLabel"></div><output id="scaleRead">Minor</output></div></div>
 </div></header><div class="voices" id="voices"></div><section class="seq"><div class="bar"><h2>Melody sequencer</h2><div class="answer-controls"><label>Steps <select id="length"></select></label><label>Direction <select id="direction"><option value="0">A → B</option><option value="1">B → A</option></select></label><button id="randomPhrase">Random Patch</button><button id="backStep" disabled>Back Step</button><button id="answer">Answer into B</button></div></div><div class="scroll"><div class="tracks" id="tracks"></div></div><p class="answer-status" id="answerStatus" role="status"></p></section><section class="perf"><h2>Transpose</h2><div class="strip" id="target"></div><div class="strip" id="degrees"></div><button id="latch">Latch</button></section><section class="effects" aria-label="Effects mixer"><h2>Effects mixer</h2><div class="knobs" id="fxKnobs"></div><label for="division"><span class="tape">Delay division</span><select id="division"><option value="0.5">Eighth</option><option value="0.75">Dotted eighth</option><option value="1">Quarter</option><option value="1.5">Dotted quarter</option></select></label></section><section aria-label="Preset bank"><h2>Preset bank</h2><div id="presets" class="presets"></div></section><footer><div class="strip"><button id="save">Save patch</button><button id="load">Load patch</button><input type="file" hidden id="file" accept=".json"></div><output id="msg" role="status">Ready</output></footer></main>
 <script>
 'use strict';
@@ -76,24 +86,47 @@ function stop(){clearInterval(timer);timer=null;generation++;if(ctx)active.forEa
 $('run').onclick=async()=>{if(timer){stop();return}$('run').disabled=true;try{if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.gain.value=.7;buildEffects()}updateEffects();await ctx.resume();completedLoops=0;step=0;next=ctx.currentTime+.02;generation++;tick();timer=setInterval(tick,18);showRandomControls();document.body.classList.add('running');$('run').lastChild.textContent='Stop'}catch(e){$('msg').value=e.message}finally{$('run').disabled=false}};
 function options(sel,values){values.forEach(([v,t])=>sel.add(new Option(t,v)))}
 options($('root'),names.map((v,i)=>[i,v]));const scaleModes=Object.keys(scales);
-scaleModes.forEach((mode,index)=>{
-  const position=button($('scalePositions'),String(index+1),()=>{
-    patch.mode=mode;
-    rebuild();
-  });
-  position.dataset.mode=mode;
-  position.setAttribute('aria-label',mode);
-  const angle=(index-1)*55*Math.PI/180;
-  position.style.left=(50+39*Math.sin(angle))+'%';
-  position.style.top=(52-40*Math.cos(angle))+'%';
-});
+const scaleDial=$('scaleDial');
+scaleDial.max=scaleModes.length-1;
+scaleDial.oninput=()=>{
+  patch.mode=scaleModes[Number(scaleDial.value)];
+  rebuild();
+};
+let scaleDrag;
+scaleDial.onpointerdown=e=>{
+  if(e.button!==0)return;
+  e.preventDefault();
+  scaleDial.focus();
+  scaleDial.setPointerCapture(e.pointerId);
+  scaleDrag={x:e.clientX,y:e.clientY,index:Number(scaleDial.value),moved:false};
+};
+scaleDial.onpointermove=e=>{
+  if(!scaleDrag)return;
+  const distance=e.clientX-scaleDrag.x+scaleDrag.y-e.clientY;
+  scaleDrag.moved ||= Math.abs(distance)>5;
+  const index=Math.max(0,Math.min(scaleModes.length-1,scaleDrag.index+Math.round(distance/22)));
+  if(index!==Number(scaleDial.value)){
+    scaleDial.value=index;
+    scaleDial.oninput();
+  }
+};
+scaleDial.onpointerup=()=>{
+  if(scaleDrag&&!scaleDrag.moved){
+    scaleDial.value=(scaleDrag.index+1)%scaleModes.length;
+    scaleDial.oninput();
+  }
+  scaleDrag=null;
+};
+scaleDial.onlostpointercapture=()=>{scaleDrag=null};
 $('root').onchange=()=>{patch.root=+$('root').value;rebuild()};$('tempo').oninput=()=>{patch.tempo=Number($('tempo').value);renderHeader();updateEffects()};
 function renderHeader(){
   $('tempoRead').value=String(patch.tempo);
   $('tempo').parentElement.style.setProperty('--dial-angle',(-135+(patch.tempo-35)*270/205)+'deg');
   $('scaleRead').value=patch.mode;
-  for(const position of $('scalePositions').children)position.setAttribute('aria-pressed',String(position.dataset.mode===patch.mode));
-  $('scalePositions').parentElement.style.setProperty('--dial-angle',((Object.keys(scales).indexOf(patch.mode)-1)*55)+'deg');
+  const index=scaleModes.indexOf(patch.mode);
+  scaleDial.value=index;
+  scaleDial.setAttribute('aria-valuetext',patch.mode);
+  scaleDial.parentElement.style.setProperty('--dial-angle',(index-1)*55+'deg');
 }
 const tempoDial=$('tempo');
 let tempoDrag;

@@ -22,13 +22,20 @@ h2,h3,.tape{color:#29221a;background:repeating-linear-gradient(87deg,#75451f0c 0
 .scale-selector i{background:linear-gradient(100deg,#574740,#211b18);clip-path:polygon(50% 0,75% 45%,91% 74%,74% 92%,26% 92%,9% 74%,25% 45%);width:90%;height:94%}
 .scale-selector i:after{content:"";position:absolute;top:7px;left:calc(50% - 1px);width:2px;height:46%;background:#dac8a3}
 #scaleRead{padding:4px 6px;border-radius:2px;background:#e6d5ad;color:#382622;min-width:58px;text-align:center;letter-spacing:0;text-transform:none}
+
+.key-turret select,#scaleRead{box-sizing:border-box;min-width:72px;width:auto;height:38px;padding:8px 9px;border:2px solid #2e1915;border-radius:5px;background:linear-gradient(#743d36,#53201e 48%,#371715);color:#fff1db;box-shadow:inset 0 1px #d6a48a77,0 3px 0 #221615;font:14px/18px 'Courier New',monospace;text-align:center}
+.scale-selector{width:70px;height:62px;border-radius:6px;background:linear-gradient(128deg,#dad4c0,#9b9687);border:1px solid #746b59;box-shadow:inset 0 1px #fff8,0 2px 3px #2a221944}
+.scale-selector i{position:absolute;left:30%;top:30%;width:40%;height:58%;background:linear-gradient(100deg,#813e38,#421d1b);filter:drop-shadow(1px 2px 1px #241b15);pointer-events:none}
+#scalePositions{position:absolute;inset:0}
+#scalePositions button{position:absolute;transform:translate(-50%,-50%);min-width:22px;padding:1px 3px;border:1px solid transparent;background:transparent;color:#493625;font:bold 12px monospace}
+#scalePositions button[aria-pressed=true]{border-color:#6a3730;background:#e9d9b7;color:#442620}
 </style><main><header class="instrument-head">
 <div class="identity"><div class="brand">Infinite Electrophone</div><h1>Interval Pair</h1></div>
 <div class="header-controls">
 <button id="run"><i class="runlamp"></i>Run</button>
 <div class="head-control"><label for="tempo">Tempo</label><div class="tempo-assembly"><div class="radio-dial"><i aria-hidden="true"></i><input id="tempo" type="range" min="35" max="240" aria-label="Tempo"></div><output id="tempoRead" class="tempo-read" for="tempo">96</output></div></div>
 <div class="head-control"><label for="root">Key</label><div class="key-turret"><select id="root" aria-label="Key"></select></div></div>
-<div class="head-control"><label for="mode">Scale</label><div class="scale-box"><div class="scale-selector"><i aria-hidden="true"></i><select id="mode" aria-label="Scale"></select></div><output id="scaleRead" for="mode">Minor</output></div></div>
+<div class="head-control"><span id="scaleLabel">Scale</span><div class="scale-box"><div class="scale-selector" role="group" aria-labelledby="scaleLabel"><i aria-hidden="true"></i><div id="scalePositions"></div></div><output id="scaleRead">Minor</output></div></div>
 </div></header><div class="voices" id="voices"></div><section class="seq"><div class="bar"><h2>Melody sequencer</h2><div class="answer-controls"><label>Steps <select id="length"></select></label><label>Direction <select id="direction"><option value="0">A → B</option><option value="1">B → A</option></select></label><button id="randomPhrase">Random Patch</button><button id="backStep" disabled>Back Step</button><button id="answer">Answer into B</button></div></div><div class="scroll"><div class="tracks" id="tracks"></div></div><p class="answer-status" id="answerStatus" role="status"></p></section><section class="perf"><h2>Transpose</h2><div class="strip" id="target"></div><div class="strip" id="degrees"></div><button id="latch">Latch</button></section><section class="effects" aria-label="Effects mixer"><h2>Effects mixer</h2><div class="knobs" id="fxKnobs"></div><label for="division"><span class="tape">Delay division</span><select id="division"><option value="0.5">Eighth</option><option value="0.75">Dotted eighth</option><option value="1">Quarter</option><option value="1.5">Dotted quarter</option></select></label></section><section aria-label="Preset bank"><h2>Preset bank</h2><div id="presets" class="presets"></div></section><footer><div class="strip"><button id="save">Save patch</button><button id="load">Load patch</button><input type="file" hidden id="file" accept=".json"></div><output id="msg" role="status">Ready</output></footer></main>
 <script>
 'use strict';
@@ -68,13 +75,25 @@ function tick(){if(next<ctx.currentTime)next=ctx.currentTime;while(next<ctx.curr
 function stop(){clearInterval(timer);timer=null;generation++;if(ctx)active.forEach((_,i)=>hush(i,ctx.currentTime));current=-1;pendingVariation=false;showRandomControls();document.body.classList.remove('running');$('run').lastChild.textContent='Run';paint()}
 $('run').onclick=async()=>{if(timer){stop();return}$('run').disabled=true;try{if(!ctx){ctx=new AudioContext();bus=ctx.createGain();bus.gain.value=.7;buildEffects()}updateEffects();await ctx.resume();completedLoops=0;step=0;next=ctx.currentTime+.02;generation++;tick();timer=setInterval(tick,18);showRandomControls();document.body.classList.add('running');$('run').lastChild.textContent='Stop'}catch(e){$('msg').value=e.message}finally{$('run').disabled=false}};
 function options(sel,values){values.forEach(([v,t])=>sel.add(new Option(t,v)))}
-options($('root'),names.map((v,i)=>[i,v]));options($('mode'),Object.keys(scales).map(v=>[v,v]));
-$('root').onchange=()=>{patch.root=+$('root').value;rebuild()};$('mode').onchange=()=>{patch.mode=$('mode').value;rebuild()};$('tempo').oninput=()=>{patch.tempo=Number($('tempo').value);renderHeader();updateEffects()};
+options($('root'),names.map((v,i)=>[i,v]));const scaleModes=Object.keys(scales);
+scaleModes.forEach((mode,index)=>{
+  const position=button($('scalePositions'),String(index+1),()=>{
+    patch.mode=mode;
+    rebuild();
+  });
+  position.dataset.mode=mode;
+  position.setAttribute('aria-label',mode);
+  const angle=(index-1)*55*Math.PI/180;
+  position.style.left=(50+39*Math.sin(angle))+'%';
+  position.style.top=(52-40*Math.cos(angle))+'%';
+});
+$('root').onchange=()=>{patch.root=+$('root').value;rebuild()};$('tempo').oninput=()=>{patch.tempo=Number($('tempo').value);renderHeader();updateEffects()};
 function renderHeader(){
   $('tempoRead').value=String(patch.tempo);
   $('tempo').parentElement.style.setProperty('--dial-angle',(-135+(patch.tempo-35)*270/205)+'deg');
   $('scaleRead').value=patch.mode;
-  $('mode').parentElement.style.setProperty('--dial-angle',((Object.keys(scales).indexOf(patch.mode)-1)*55)+'deg');
+  for(const position of $('scalePositions').children)position.setAttribute('aria-pressed',String(position.dataset.mode===patch.mode));
+  $('scalePositions').parentElement.style.setProperty('--dial-angle',((Object.keys(scales).indexOf(patch.mode)-1)*55)+'deg');
 }
 const tempoDial=$('tempo');
 let tempoDrag;
@@ -104,7 +123,7 @@ function bindStep(b,i,n){const v=patch.voices[i];let drag=null,suppress=false;
  b.onpointerup=()=>{suppress=!!drag?.moved;drag=null};b.onpointercancel=()=>{drag=null;suppress=false};
  b.onclick=e=>{if(suppress&&e.detail){suppress=false;return}if(e.shiftKey&&v.hits[n]){if(v.over[n]===null)v.over[n]=degree(v,n);else{v.notes[n]=v.over[n];v.over[n]=null}paint();return}if(!suppress||!e.detail){v.hits[n]=!v.hits[n];v.over[n]=null;paint()}suppress=false};
  b.onkeydown=e=>{if(v.hits[n]&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();tune(degree(v,n)+(e.key==='ArrowUp'?1:-1))}}}
-function rebuild(){for(const id of ['voices','tracks'])$(id).replaceChildren();$('tempo').value=patch.tempo;$('root').value=patch.root;$('mode').value=patch.mode;$('length').value=patch.length;renderHeader();
+function rebuild(){for(const id of ['voices','tracks'])$(id).replaceChildren();$('tempo').value=patch.tempo;$('root').value=patch.root;$('length').value=patch.length;renderHeader();
  patch.voices.forEach((v,i)=>{const panel=document.createElement('section');panel.innerHTML='<h2>Voice '+'AB'[i]+'</h2><div class="strip waves"></div><div class="knobs"></div><div class="strip phrase">Note palette </div>';$('voices').append(panel);
  for(const [w,name] of [['square','SQ'],['sawtooth','SAW'],['triangle','TRI']]){const b=button(panel.querySelector('.waves'),name,()=>{v.wave=w;for(const k of b.parentNode.children)k.setAttribute('aria-pressed',k===b)});b.setAttribute('aria-pressed',v.wave===w)}
  specs.forEach(spec=>addKnob(panel.querySelector('.knobs'),v,spec,spec[0]==='cutoff'?()=>{

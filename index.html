@@ -72,47 +72,24 @@ h2,h3,.tape{color:#29221a;background:repeating-linear-gradient(87deg,#75451f0c 0
 .instrument-head .header-controls{align-items:flex-end}
 .instrument-head #run{margin-bottom:7px}
 
-/* Each control has the same label, dial, and readout rows. */
+
 .instrument-head{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(440px,1.8fr);
+  display:flex;
+  justify-content:space-between;
   align-items:center;
-  gap:18px 24px;
+  gap:16px 24px;
 }
-.instrument-head .identity{text-align:center}
-.instrument-head .identity h1{padding-inline:0}
 .instrument-head .header-controls{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  grid-template-rows:16px 62px 56px;
+  grid-template-columns:auto auto auto auto;
   justify-items:center;
-  align-items:center;
-  column-gap:12px;
-  row-gap:6px;
+  align-items:end;
+  gap:clamp(10px,1.8vw,24px);
 }
-.instrument-head .head-control,
-.instrument-head .tempo-assembly,
-.instrument-head .scale-box,
-.instrument-head .key-turret{display:contents}
-.instrument-head .head-control>label,.instrument-head #scaleLabel{grid-row:1}
-.instrument-head .radio-dial,.instrument-head .scale-selector{grid-row:2}
-.instrument-head label[for=tempo],.instrument-head .radio-dial,.instrument-head .tempo-read{grid-column:2}
-.instrument-head label[for=root],.instrument-head #root{grid-column:3}
-.instrument-head #scaleLabel,.instrument-head .scale-selector,.instrument-head #scaleRead{grid-column:4}
-.instrument-head #run,.instrument-head .tempo-read,.instrument-head #root,.instrument-head #scaleRead{
-  grid-row:3;
-  align-self:end;
-  margin:0;
-}
-.instrument-head #run{grid-column:1;min-width:0;width:100%;max-width:112px;padding-inline:8px}
-@media(max-width:800px){
-  .instrument-head{grid-template-columns:minmax(0,1fr)}
-  .instrument-head .header-controls{width:min(100%,580px);justify-self:center}
-}
-@media(max-width:400px){
-  .instrument-head .header-controls{column-gap:3px}
-  .instrument-head #run{letter-spacing:.05em;gap:4px}
-  .instrument-head #root,.instrument-head #scaleRead,.instrument-head .tempo-read{min-width:0;max-width:100%;padding-inline:3px}
+.instrument-head .head-control{grid-template-rows:16px 62px}
+.instrument-head #run{margin-bottom:7px}
+@media(max-width:620px){
+  .instrument-head .header-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style><main><header class="instrument-head">
 <div class="identity"><div class="brand">Infinite Electrophone</div><h1>Interval Pair</h1></div>

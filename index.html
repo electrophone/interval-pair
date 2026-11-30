@@ -39,6 +39,21 @@ h2,h3,.tape{color:#29221a;background:repeating-linear-gradient(87deg,#75451f0c 0
 .scale-ticks b{position:absolute;left:calc(50% - 1px);top:3px;width:2px;height:4px;background:#47392e;transform-origin:1px 19px}
 .scale-ticks b:first-child{transform:rotate(-55deg)}.scale-ticks b:last-child{transform:rotate(55deg)}
 @media(prefers-reduced-motion:reduce){.scale-selector i{transition:none}}
+
+.instrument-head .head-control>label,.instrument-head #scaleLabel{
+  font:12px/16px 'Courier New',monospace;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.instrument-head .tempo-assembly,.instrument-head .scale-box,.instrument-head .key-turret{
+  height:62px;
+  display:flex;
+  align-items:center;
+}
+.instrument-head .tempo-read,.instrument-head .key-turret select,.instrument-head #scaleRead{
+  align-self:flex-end;
+  margin-bottom:7px;
+}
 </style><main><header class="instrument-head">
 <div class="identity"><div class="brand">Infinite Electrophone</div><h1>Interval Pair</h1></div>
 <div class="header-controls">
